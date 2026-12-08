@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>寻塔之光 · 末日撤离 v1.4.0</title>
-<meta name="description" content="寻塔之光 1.4.0：末日丧尸题材的路边塔防。十段撤离走廊、老博士的剧情简报、山上滚落的碎石与抢修，原生 HTML + Canvas，单文件，打开即玩。">
+<title>寻塔之光 · 末日撤离 v1.5.0</title>
+<meta name="description" content="寻塔之光 1.5.0：末日丧尸题材的路边塔防。十段撤离走廊、老博士的剧情简报、山上滚落的碎石与抢修，原生 HTML + Canvas，单文件打开即玩，手机触屏给足了按钮和手感。">
 <meta name="theme-color" content="#22262c">
-<meta property="og:title" content="寻塔之光 · 末日撤离 v1.4.0">
+<meta property="og:title" content="寻塔之光 · 末日撤离 v1.5.0">
 <meta property="og:description" content="丧尸潮过后三年，把警示塔架回路边，守住最后十段撤离走廊。老博士、剧情简报、山体落石与抢修，单文件打开即玩。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20fill='%2322262c'/%3E%3Ccircle%20cx='12'%20cy='10'%20r='5'%20fill='%23e9a338'/%3E%3Cpath%20d='M6%2020h12'%20stroke='%23f1ece0'%20stroke-width='2'/%3E%3C/svg%3E">
@@ -33,6 +33,8 @@ html, body { margin: 0; padding: 0; }
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
   background: var(--night);
   color: var(--paper);
   font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -931,6 +933,145 @@ canvas#board {
   }
 }
 
+/* ---------- 手机端 ---------- */
+
+/* 手指点按不要灰块闪烁，也不要因为连点被浏览器当成双击放大 */
+button, .tower-card, .level-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+canvas#board { -webkit-touch-callout: none; }
+/* 关卡列表自己滚，滚到头也别把整页带着走 */
+.levels { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* 快捷条只在窄屏出现 */
+.mobile-bar { display: none; }
+.mobile-bar .mb-row[hidden] { display: none; }
+/* 菜单、剧情、结算时整条收起来，别挡住卡片 */
+.mobile-bar.is-off { display: none !important; }
+
+@media (max-width: 720px) {
+  .shell { padding: 16px 12px calc(92px + env(safe-area-inset-bottom)); }
+  .btn-solid, .btn-ghost { min-height: 44px; }
+  .btn-solid { font-size: 13px; }
+  .tower-card { min-height: 62px; padding: 11px 10px; }
+  .tower-card:hover { transform: none; }
+  .board-head { padding: 10px 12px; }
+  .board-title { font-size: 12px; }
+  /* 桌面按键提示在手机上没用，底部有快捷条 */
+  .board-foot { display: none; }
+  .coach { margin-top: 8px; }
+  .coach-text { font-size: 13px; }
+  .coach-hint { font-size: 10.5px; }
+
+  .mobile-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 25;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(16, 19, 23, 0.96);
+    border-top: 1px solid rgba(241, 236, 224, 0.18);
+    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .mb-row { display: flex; gap: 6px; }
+
+  .mb-tower, .mb-act {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 4px 2px;
+    background: rgba(241, 236, 224, 0.07);
+    color: var(--paper);
+    border: 1px solid rgba(241, 236, 224, 0.22);
+    font-family: inherit;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .mb-tower span { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-weight: 600; line-height: 1.15; }
+  .mb-tower b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 9px; font-weight: 500; color: rgba(241, 236, 224, 0.6); }
+  .mb-tower.is-on { background: var(--signal); border-color: var(--signal); color: #20242a; }
+  .mb-tower.is-on b { color: rgba(32, 36, 42, 0.68); }
+  .mb-tower.is-super { border-color: rgba(212, 84, 44, 0.72); }
+  .mb-tower:disabled { opacity: 0.4; }
+  .mb-tower[hidden] { display: none; }
+
+  /* 动作按钮是行内文字，别跟着塔卡做列布局，否则「拆除 · 回收 42」会被拆成两行 */
+  .mb-act { display: block; padding: 12px 4px; font-size: 12px; letter-spacing: 0.06em; line-height: 1.2; white-space: nowrap; background: rgba(241, 236, 224, 0.13); }
+  .mb-act b { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .mb-tower b, .mb-act b { display: inline; }
+  .mb-act--go { background: var(--signal); border-color: var(--signal); color: #20242a; font-weight: 700; }
+  .mb-act--go:disabled { background: rgba(241, 236, 224, 0.1); color: rgba(241, 236, 224, 0.45); }
+  .mb-act:disabled { opacity: 0.45; }
+  .mb-act[hidden] { display: none; }
+}
+
+@media (max-width: 560px) {
+  /* 关卡列表：窄屏改成单列，标题和数字不再被挤成竖排 */
+  .levels { grid-template-columns: 1fr; max-height: min(52dvh, 400px); }
+  .level-card { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; min-height: 56px; padding: 10px 12px; }
+  .lv-no { font-size: 17px; }
+  .lv-body strong { font-size: 14px; }
+  .lv-body em { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-right { min-width: 62px; }
+  .lv-stars { font-size: 9px; letter-spacing: 0.5px; }
+  .lv-state { font-size: 8.5px; white-space: nowrap; }
+
+  .screen-inner { padding: 20px 16px 18px; }
+  .screen-title { font-size: 28px; letter-spacing: 0.1em; }
+  .screen-lead { font-size: 12.5px; line-height: 1.8; }
+  .keyrow { font-size: 11px; }
+
+  /* 剧情简报：小屏也能整页读完，按钮够大拇指点 */
+  .story { padding: 10px; }
+  .story-card { gap: 10px; }
+  .story-text { font-size: 14px; line-height: 1.8; }
+  .story-foot .btn-solid, .story-foot .btn-ghost { min-height: 44px; padding: 10px 18px; }
+}
+
+/* 横屏手机：棋盘和侧栏并排，整条路要能一眼看全 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .shell { max-width: none; padding: 8px 10px 10px; }
+  /* 窄屏的竖排顶栏要扳回横排，否则横屏先被顶栏吃掉半屏 */
+  .topbar { flex-direction: row; align-items: center; gap: 12px; padding-bottom: 6px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 26px; height: 26px; }
+  .brand-mark svg { width: 16px; height: 16px; }
+  .brand-text h1 { font-size: 18px; letter-spacing: 0.1em; }
+  .brand-text p { display: none; }
+  .stats { margin-left: auto; }
+  .stat { padding: 0 9px; }
+  .stat label { font-size: 7.5px; margin-bottom: 2px; }
+  .stat b { font-size: 13px; }
+
+  .stage { grid-template-columns: minmax(0, 1fr) 238px; gap: 8px; margin-top: 8px; }
+  .board-head { padding: 6px 10px; }
+  .board-title { font-size: 11px; }
+  .board-status { font-size: 10px; }
+  .board-foot { display: none; }
+  .board-wrap { display: flex; justify-content: center; }
+  canvas#board { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 106px); }
+  /* 横屏靠右侧面板操作：面板自己滚，牌子不动；开波和暂停排到最上面 */
+  .panel { display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 74px); overflow-y: auto; overscroll-behavior: contain; }
+  .panel > .panel-block:nth-child(2) { order: -1; }
+  .panel-block { padding: 9px 10px; }
+  .tower-card { min-height: 48px; padding: 8px; margin-bottom: 6px; }
+  .tc-body strong { font-size: 12px; }
+  .tc-body em, .tc-body small { font-size: 8.5px; }
+  .btn-solid, .btn-ghost { min-height: 38px; }
+  .coach { position: absolute; left: 8px; bottom: 8px; top: auto; width: min(230px, 52%); }
+  .coach-text { font-size: 11.5px; line-height: 1.55; }
+  /* 横屏用右侧面板就够，快捷条收起来 */
+  .mobile-bar { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tower-card { transition: none; }
   .btn-solid { transition: none; }
@@ -956,7 +1097,7 @@ canvas#board {
         </span>
         <div class="brand-text">
           <h1>寻塔之光</h1>
-          <p>SEEK THE LIGHT · 末日撤离 <span class="ver">v1.4.0</span></p>
+          <p>SEEK THE LIGHT · 末日撤离 <span class="ver">v1.5.0</span></p>
         </div>
       </div>
       <div class="stats">
@@ -987,13 +1128,13 @@ canvas#board {
                 <p class="screen-lead" id="levelLead">丧尸潮过去三年，这条废弃公路上只剩几盏还亮着的灯。把塔架在路肩，别让尸群摸到收费站。</p>
                 <div class="levels" id="levelGrid" role="group" aria-label="关卡列表"></div>
                 <div class="screen-grid screen-grid--keys">
-                  <div class="keyrow"><b>左键</b><span>空地架塔，右键拆塔回收七成</span></div>
-                  <div class="keyrow"><b>1 / 2</b><span>切换警示灯塔 / 水炮桩</span></div>
-                  <div class="keyrow"><b>R</b><span>重开当前关卡</span></div>
-                  <div class="keyrow"><b>ESC</b><span>暂停，再按一次回关卡列表</span></div>
+                  <div class="keyrow"><b data-touch="点按">左键</b><span data-touch="点空地先预览，同一格再点架设；点塔位可拆塔">空地架塔，右键拆塔回收七成</span></div>
+                  <div class="keyrow"><b>1 / 2</b><span data-touch="底部快捷条切换塔型">切换警示灯塔 / 水炮桩</span></div>
+                  <div class="keyrow"><b data-touch="面板">R</b><span data-touch="暂停面板里点「重开本关」">重开当前关卡</span></div>
+                  <div class="keyrow"><b data-touch="底部">ESC</b><span data-touch="点「暂停」，再点一次回关卡列表">暂停，再按一次回关卡列表</span></div>
                 </div>
                 <button class="btn-solid btn-lg" id="btnStart">继续挑战</button>
-                <p class="screen-foot">1.4.0 末日丧尸版 · 每关开场有老博士的简报 · 通关自动解锁下一关</p>
+                <p class="screen-foot">1.5.0 末日丧尸版 · 手机端重做 · 每关开场有老博士的简报 · 通关自动解锁下一关</p>
               </div>
             </div>
 
@@ -1001,7 +1142,7 @@ canvas#board {
               <div class="screen-inner">
                 <p class="eyebrow">暂停 / 现场保持</p>
                 <h2 class="screen-title" id="pauseHeading">已暂停</h2>
-                <p class="screen-lead">画面停在当前一帧，塔位和预算都还在。按 ESC 或右侧「继续」按钮回到路面，再按 ESC 直接回关卡列表。</p>
+                <p class="screen-lead" data-touch="画面停在当前一帧，塔位和预算都还在。点「继续处置」回到路面，点「返回关卡列表」换一关。">画面停在当前一帧，塔位和预算都还在。按 ESC 或右侧「继续」按钮回到路面，再按 ESC 直接回关卡列表。</p>
                 <p class="screen-lead" id="pauseInfo">当前 0 / 12 波 · 预算 220 · 通行 15</p>
                 <div class="btn-row">
                   <button class="btn-solid" id="btnResume">继续处置</button>
@@ -1139,7 +1280,7 @@ canvas#board {
             <div><label>最远波次</label><b id="hudBest">第 0 波</b></div>
             <div><label>塔位</label><b id="hudTowers">0</b></div>
           </div>
-          <p class="note">丧尸冲到右侧收费站即算漏过，巨尸一次扣 2 点通行。手机端第一次点空地只是预览，同一格再点一次才架设；点已有的塔可用「拆除」回收预算，塔被落石砸坏时用「请人抢修」花 25 修好。没有键盘时用「暂停」按钮。</p>
+          <p class="note">丧尸冲到右侧收费站即算漏过，巨尸一次扣 2 点通行。手机端点空地只是预览，同一格再点一次才架设，点歪一格不会扣钱；点在车道上会自动挪到旁边能架的空地。选中塔后底部出现「拆除 · 回收」，塔被落石砸坏时还有「请人抢修」花 25 修好。没有键盘时，用底部快捷条换塔、开波和暂停。</p>
         </section>
       </aside>
     </div>
@@ -1165,6 +1306,21 @@ canvas#board {
     </div>
   </div>
 </div>
+
+<div class="mobile-bar" id="mobileBar" role="group" aria-label="快捷操作">
+  <div class="mb-row" id="mbCtx" hidden>
+    <button class="mb-act" id="mbSell" type="button">拆除 · 回收 <b id="mbRefund">0</b></button>
+    <button class="mb-act" id="mbRepair" type="button" hidden>请人抢修 · 25</button>
+  </div>
+  <div class="mb-row">
+    <button class="mb-tower is-on" type="button" data-type="1" aria-label="选用警示灯塔，60 预算" aria-pressed="true"><span>1</span><b>60</b></button>
+    <button class="mb-tower" type="button" data-type="2" aria-label="选用水炮桩，110 预算" aria-pressed="false"><span>2</span><b>110</b></button>
+    <button class="mb-tower is-super" type="button" data-type="3" id="mbT3" aria-label="选用强化塔，200 预算" aria-pressed="false" hidden><span>3</span><b id="mbT3Left">2</b></button>
+    <button class="mb-act mb-act--go" id="mbWave" type="button">开波</button>
+    <button class="mb-act" id="mbPause" type="button">暂停</button>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1178,6 +1334,14 @@ canvas#board {
   var SELL_RATE = 0.7;
   var PREP_TIME = 8;        // 波次之间的准备时间
   var TOUCH_CONFIRM = 2.5;  // 触屏：第一次点空地是预览，同一格再点一次才真正架设
+  /* 手机 / 平板：没有悬停和右键，文案和手感都要换一套 */
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  /* 手上有反馈才踏实：能震就震一下，不支持就算了 */
+  function haptic(ms) {
+    if (!TOUCH) return;
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {}
+  }
   var BEST_KEY = 'seek-light-best';       // 旧版单关记录，仅用于向关卡档案迁移
   var SOUND_KEY = 'seek-light-sound';
   var LEVELS_KEY = 'seek-light-levels';    // 通关进度与每一关的最好成绩
@@ -1966,9 +2130,9 @@ canvas#board {
   }
 
   var sfx = {
-    build: function () { tone(520, 0.1, 'triangle', 0.06, 780); },
-    sell: function () { tone(420, 0.12, 'sawtooth', 0.045, 240); },
-    deny: function () { tone(180, 0.12, 'square', 0.04); },
+    build: function () { tone(520, 0.1, 'triangle', 0.06, 780); haptic(14); },
+    sell: function () { tone(420, 0.12, 'sawtooth', 0.045, 240); haptic(10); },
+    deny: function () { tone(180, 0.12, 'square', 0.04); haptic(26); },
     shoot: function (type) {
       /* 每秒最多 9 次：多塔齐射时不至于堆出一片噪声和大量音频节点 */
       var nowMs = Date.now();
@@ -2724,6 +2888,33 @@ canvas#board {
     return towerMap.get(cellKey(c, r)) || null;
   }
 
+  /* 手指按下去常常压着半个格子，按半径兜一圈找塔，点歪一点也选得中 */
+  function towerNearPoint(x, y, radius) {
+    var best = null, bestD = radius * radius;
+    for (var i = 0; i < state.towers.length; i++) {
+      var t = state.towers[i];
+      var dx = t.x - x, dy = t.y - y;
+      var d = dx * dx + dy * dy;
+      if (d <= bestD) { bestD = d; best = t; }
+    }
+    return best;
+  }
+
+  /* 点在车道或已有塔上时，就近挪一格能架的空地，别让手指白点一下 */
+  function nearestFreeCell(c, r, radius) {
+    if (isFreeCell(c, r)) return { c: c, r: r };
+    var best = null, bestD = -1;
+    for (var dc = -radius; dc <= radius; dc++) {
+      for (var dr = -radius; dr <= radius; dr++) {
+        var cc = c + dc, rr = r + dr;
+        if (!isFreeCell(cc, rr)) continue;
+        var d = dc * dc + dr * dr;
+        if (bestD < 0 || d < bestD) { bestD = d; best = { c: cc, r: rr }; }
+      }
+    }
+    return best;
+  }
+
   function isFreeCell(c, r) {
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
     if (BLOCKED.has(cellKey(c, r))) return false;
@@ -2841,6 +3032,18 @@ canvas#board {
     tcLeft: document.getElementById('tcLeft')
   };
 
+  /* 手机快捷条：和侧栏共用同一份状态，只做按钮代理，逻辑不重复 */
+  var mbBar = document.getElementById('mobileBar');
+  var mbCtx = document.getElementById('mbCtx');
+  var mbSell = document.getElementById('mbSell');
+  var mbRefund = document.getElementById('mbRefund');
+  var mbRepair = document.getElementById('mbRepair');
+  var mbWave = document.getElementById('mbWave');
+  var mbPause = document.getElementById('mbPause');
+  var mbT3 = document.getElementById('mbT3');
+  var mbT3Left = document.getElementById('mbT3Left');
+  var mbChips = mbBar ? mbBar.querySelectorAll('.mb-tower') : [];
+
   var liveToast = document.getElementById('liveToast');
 
   /* 每波怪数只跟波次有关，算一次存下来，供 HUD 预览用 */
@@ -2883,6 +3086,7 @@ canvas#board {
     var inspectKey = state.inspect ? state.inspect.c + ',' + state.inspect.r + ',' + (state.inspect.broken ? 1 : 0) : '-';
     var sig = [state.wave, state.lives, state.money, state.cleared, status, remain, cd,
       state.towers.length, state.waveActive, state.mode, state.selected, inspectKey, nextText,
+      state.superOn, state.superLeft,
       Math.floor(state.runTime)].join('|');
     if (sig === hudSig) return;
     hudSig = sig;
@@ -2935,6 +3139,34 @@ canvas#board {
       ? '强化塔，200 预算，这一关还剩 ' + state.superLeft + ' 座'
       : '强化塔，这一关已经用完');
     if (el.tcLeft) el.tcLeft.textContent = String(state.superLeft);
+
+    /* 手机快捷条跟着一起变：选中态、剩余座数、开波 / 暂停的可用性 */
+    if (mbBar) {
+      mbBar.classList.toggle('is-off', state.mode !== 'playing');
+      for (var mi = 0; mi < mbChips.length; mi++) {
+        var mt = parseInt(mbChips[mi].getAttribute('data-type'), 10);
+        var on = state.selected === mt;
+        mbChips[mi].classList.toggle('is-on', on);
+        mbChips[mi].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      mbT3.hidden = !state.superOn;
+      mbT3.disabled = state.superOn && state.superLeft <= 0;
+      mbT3.setAttribute('aria-label', state.superOn
+        ? '选用强化塔，200 预算，还剩 ' + state.superLeft + ' 座'
+        : '强化塔，这一关已经用完');
+      if (mbT3Left) mbT3Left.textContent = String(state.superLeft);
+
+      mbWave.textContent = state.waveActive ? '进行中' : '开波';
+      mbWave.disabled = state.mode !== 'playing' || state.waveActive;
+      mbPause.textContent = state.mode === 'paused' ? '继续' : '暂停';
+      mbPause.disabled = state.mode !== 'playing' && state.mode !== 'paused';
+
+      mbCtx.hidden = !holdValid;
+      if (holdValid) {
+        if (mbRefund) mbRefund.textContent = String(Math.round(TOWER_SPECS[held.type].cost * SELL_RATE));
+        mbRepair.hidden = !held.broken;
+      }
+    }
   }
 
   /* =========================================================
@@ -3065,6 +3297,25 @@ canvas#board {
     var le = document.getElementById('levelLead');
     if (le) le.textContent = LV.lead;
     el.best.textContent = bestLabel(levelBest(LV.no));
+  }
+
+  /* 触屏上把「左键 / 右键 / 悬停」这类说法换成人话，读屏和眼睛看到的都一致 */
+  function applyTouchCopy() {
+    if (!TOUCH) return;
+    var nodes = document.querySelectorAll('[data-touch]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = nodes[i].getAttribute('data-touch');
+    }
+    var foot = document.querySelector('.board-foot');
+    if (foot) {
+      foot.innerHTML = '<span>点空地预览 · 同格再点架设</span><span>点塔位可拆除</span>' +
+        '<span>点车道自动就近</span><span>底部快捷条换塔 · 开波 · 暂停</span>';
+    }
+    var help = document.getElementById('boardHelp');
+    if (help) {
+      help.textContent = '丧尸从左侧进场，折返几段后冲向右侧收费站。点路肩空地先预览落点，同一格再点一次架塔；' +
+        '点已有的塔可以拆除回收七成预算，塔被落石砸坏后花 25 抢修。底部快捷条能换塔、开波和暂停。';
+    }
   }
 
   function beginRun(level) {
@@ -3878,21 +4129,29 @@ canvas#board {
     {
       tip: '老博士：先架一盏警示灯塔。左键点一处空路肩，悬停能先看落点和射程。',
       hint: '1 键 = 警示灯塔 · 60 预算',
+      tipTouch: '老博士：先架一盏警示灯塔。点一处空路肩，会先亮出落点和射程，同一格再点一次才架起来。',
+      hintTouch: '底部「1」= 警示灯塔 · 60 预算',
       check: function () { return countTowers(1) >= 1; }
     },
     {
       tip: '老博士：水炮桩能溅射减速。按 2 换塔，摆在弯道内侧，一下罩住两段路。',
       hint: '2 键 = 水炮桩 · 110 预算',
+      tipTouch: '老博士：水炮桩能溅射减速。点底部「2」换塔，摆在弯道内侧，一下罩住两段路。',
+      hintTouch: '底部「2」= 水炮桩 · 110 预算',
       check: function () { return countTowers(2) >= 1; }
     },
     {
       tip: '老博士：放第一波进来。游尸慢，爬尸耐打，水炮先减速，灯塔补伤害。',
       hint: '点「立即开波」或等倒计时',
+      tipTouch: '老博士：放第一波进来。游尸慢，爬尸耐打，水炮先减速，灯塔补伤害。',
+      hintTouch: '点底部「开波」，或者等倒计时自己走完',
       check: function () { return state.wave >= 1; }
     },
     {
       tip: '老博士：位置不理想就右键拆了重摆，回收七成预算。塔被落石砸坏，还能花 25 抢修。',
       hint: '拆塔回收 · 抢修 25 · ESC 暂停',
+      tipTouch: '老博士：位置不理想就点那座塔，底部会出现「拆除」，回收七成预算。被落石砸坏还能花 25 抢修。',
+      hintTouch: '点塔 → 拆除 / 抢修 · 底部「暂停」',
       check: function () { return state.soldTowers >= 1; },
       timeout: 18
     }
@@ -3905,8 +4164,8 @@ canvas#board {
     if (!step) { endTutor(); return; }
     coachEl.hidden = false;
     coachStepEl.textContent = '引导 ' + (state.tutStep + 1) + ' / ' + TUTOR_STEPS.length;
-    coachTextEl.textContent = step.tip;
-    coachHintEl.textContent = step.hint || '';
+    coachTextEl.textContent = (TOUCH && step.tipTouch) ? step.tipTouch : step.tip;
+    coachHintEl.textContent = (TOUCH && step.hintTouch) ? step.hintTouch : (step.hint || '');
   }
 
   function endTutor() {
@@ -3998,7 +4257,8 @@ canvas#board {
     var c = Math.floor(x / CELL);
     var r = Math.floor(y / CELL);
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
-    return { c: c, r: r };
+    /* 画布坐标一起带出去：手指落点要按像素找塔 */
+    return { c: c, r: r, x: x, y: y };
   }
 
   canvas.addEventListener('pointermove', function (ev) {
@@ -4012,7 +4272,10 @@ canvas#board {
     syncHud();
   });
 
-  canvas.addEventListener('pointerleave', function () {
+  canvas.addEventListener('pointerleave', function (ev) {
+    /* 手指抬起时浏览器也会派发 pointerleave，别把刚点出来的预览清掉，
+       不然「同一格再点一次」永远等不到第二下 */
+    if (ev && ev.pointerType && ev.pointerType !== 'mouse') return;
     state.hover = null;
     state.inspect = null;
     syncHud();
@@ -4024,29 +4287,40 @@ canvas#board {
     if (!cell) return;
 
     if (ev.pointerType !== 'mouse') {
-      var existing = towerAt(cell.c, cell.r);
+      /* 先按像素找塔：手指常压在格子边缘，只按格子判会点空 */
+      var existing = towerNearPoint(cell.x, cell.y, CELL * 0.62) || towerAt(cell.c, cell.r);
       if (existing) {
         state.touchT = 0;
+        state.hover = null;
         state.inspect = existing;
-        toast('已选中塔位 · 面板下方可拆除');
+        toast('已选中塔位 · 底部可以拆除');
         syncHud();
         drawCurrentFrame();
         return;
       }
-      var sameCell = state.hover && state.hover.c === cell.c && state.hover.r === cell.r;
+      /* 点在车道上时，就近挪一格能架的空地，省得手指反复找路肩 */
+      var target = nearestFreeCell(cell.c, cell.r, 2);
+      if (!target) {
+        toast('这一带没有能架塔的空地');
+        sfx.deny();
+        drawCurrentFrame();
+        return;
+      }
+      var snapped = target.c !== cell.c || target.r !== cell.r;
+      var sameCell = state.hover && state.hover.c === target.c && state.hover.r === target.r;
       var pending = state.touchT && state.time - state.touchT <= TOUCH_CONFIRM;
       if (sameCell && pending) {
         /* 同一格再点一次才算确认，避免手指误触直接花掉预算 */
         state.touchT = 0;
         state.hover = null;
         state.inspect = null;
-        tryBuild(cell.c, cell.r);
+        tryBuild(target.c, target.r);
       } else {
         var spec = TOWER_SPECS[state.selected];
         state.inspect = null;
-        state.hover = cell;
+        state.hover = target;
         state.touchT = state.time;
-        toast('预览 · 再点一次架设' + spec.label + '（' + spec.cost + ' 预算）');
+        toast((snapped ? '就近这一格 · ' : '') + '再点一次架设' + spec.label + '（' + spec.cost + ' 预算）');
         syncHud();
       }
       drawCurrentFrame();
@@ -4175,12 +4449,34 @@ canvas#board {
     setSound(!soundOn);
   });
 
+  /* 手机快捷条：全部转发给侧栏那套按钮，避免第二份逻辑 */
+  (function bindMobileBar() {
+    if (!mbBar) return;
+    var chips = mbBar.querySelectorAll('.mb-tower');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener('click', function () {
+        ensureAudio();
+        setSelected(parseInt(this.getAttribute('data-type'), 10));
+      });
+    }
+    var wire = function (from, target) {
+      var b = document.getElementById(from);
+      if (!b || !target) return;
+      b.addEventListener('click', function () { target.click(); });
+    };
+    wire('mbWave', el.btnWave);
+    wire('mbPause', el.btnPause);
+    wire('mbSell', el.btnSell);
+    wire('mbRepair', el.btnRepair);
+  })();
+
   /* =========================================================
      启动
      ========================================================= */
 
   readSoundPref();
   readProgress();
+  applyTouchCopy();
   loadLevelWorld(Math.min(LEVELS.length - 1, progress.unlocked - 1));
   resetState();
   state.mode = 'menu';
